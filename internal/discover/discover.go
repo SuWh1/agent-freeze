@@ -409,7 +409,7 @@ func Select(groups []Group, sel string) []Group {
 }
 
 // Enrich applies Claude session files (see package sessions) to the
-// non-daemon claude groups in place: the session's name, ID and status.
+// claude groups in place: the session's name, ID and status.
 // The session process is the group root, or for a pty host its lowest-PID
 // claude child. A file whose ProcStart does not match the process's start
 // time belongs to an earlier process with a reused PID and is ignored.
@@ -417,7 +417,7 @@ func Enrich(groups []Group, procs map[int]*procfs.Process, infos map[int]session
 	var children map[int][]int // built on first pty host
 	for i := range groups {
 		g := &groups[i]
-		if g.Agent != "claude" || g.Daemon {
+		if g.Agent != "claude" {
 			continue
 		}
 		root, ok := procs[g.RootPID]
@@ -444,6 +444,10 @@ func Enrich(groups []Group, procs map[int]*procfs.Process, infos map[int]session
 		}
 		info, ok := infos[pid]
 		if !ok {
+			continue
+		}
+		// Claude Code runs a background chat in a claimed spare, which keeps its --bg-spare argv.
+		if g.Daemon && info.Kind != "bg" {
 			continue
 		}
 		p := procs[pid]
