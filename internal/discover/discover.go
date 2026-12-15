@@ -42,6 +42,8 @@ type Group struct {
 	// StatusSince is when Status last changed; nil if unknown.
 	StatusSince *time.Time `json:"status_since,omitempty"`
 	TTY         string     `json:"tty,omitempty"` // "" if none, and always on Linux
+	JobID       string     `json:"job_id,omitempty"`
+	ParkedJobID string     `json:"parked_job_id,omitempty"`
 }
 
 // AgentOf returns the agent name p runs, or "" if it is not an agent.
@@ -466,6 +468,7 @@ func Enrich(groups []Group, procs map[int]*procfs.Process, infos map[int]session
 			g.SessionID = info.SessionID
 		}
 		g.Status = info.Status
+		g.JobID, g.ParkedJobID = info.JobID, info.ParkedJobID
 		if info.StatusUpdatedAt > 0 {
 			since := time.UnixMilli(info.StatusUpdatedAt)
 			g.StatusSince = &since
