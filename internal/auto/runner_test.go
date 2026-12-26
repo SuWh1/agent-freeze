@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DataMata2/agent-freeze/internal/discover"
 	"github.com/DataMata2/agent-freeze/internal/freezer"
 	"github.com/DataMata2/agent-freeze/internal/pressure"
 )
@@ -212,6 +213,22 @@ func TestThawFocusedThawsEveryFrozenGroupOnThatTerminal(t *testing.T) {
 	}
 	if err := newRunner(api, calm, rec).ThawFocused(Defaults(), "/dev/other"); err != nil || len(api.thawed) != 2 {
 		t.Errorf("ThawFocused in manual mode thawed %v", api.thawed)
+	}
+}
+
+func TestThawFocusedThawsT3CodeChatsWhenItsWindowIsInFront(t *testing.T) {
+	chat := idleGroup("chat", time.Hour, gib)
+	chat.State, chat.TTY, chat.App = "frozen", "", discover.T3Code
+	inTerminal := idleGroup("in-t3-terminal", time.Hour, gib)
+	inTerminal.State, inTerminal.App = "frozen", discover.T3Code
+	other := idleGroup("other", time.Hour, gib)
+	other.State = "frozen"
+	api := &fakeAPI{groups: []freezer.GroupView{other, chat, inTerminal}}
+	if err := newRunner(api, calm, &recorder{}).ThawFocused(autoCfg(), discover.T3Code); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"chat", "in-t3-terminal"}; !slices.Equal(api.thawed, want) {
+		t.Fatalf("thawed %v, want %v", api.thawed, want)
 	}
 }
 

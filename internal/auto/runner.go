@@ -76,7 +76,7 @@ func (r *Runner) Check(cfg Config, focus Focus) error {
 	return nil
 }
 
-// ThawFocused thaws the frozen groups whose terminal is tty, in auto mode.
+// ThawFocused thaws the frozen groups whose screen is tty, in auto mode.
 func (r *Runner) ThawFocused(cfg Config, tty string) error {
 	if cfg.Mode != "auto" || !cfg.TabThaw || tty == "" || tty == FocusUnknown {
 		return nil
@@ -86,10 +86,14 @@ func (r *Runner) ThawFocused(cfg Config, tty string) error {
 		return err
 	}
 	for _, g := range groups {
-		if g.TTY != tty || (g.State != "frozen" && g.State != "partial") {
+		if screenOf(g) != tty || (g.State != "frozen" && g.State != "partial") {
 			continue
 		}
-		ev := Event{Time: r.Now(), Action: "thawed", By: ByAuto, Name: g.Name, Reason: "tab selected"}
+		reason := "tab selected"
+		if g.App != "" {
+			reason = g.App + " opened"
+		}
+		ev := Event{Time: r.Now(), Action: "thawed", By: ByAuto, Name: g.Name, Reason: reason}
 		if res := r.API.Thaw(g); !res.OK {
 			ev.Error = res.Error
 		}

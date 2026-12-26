@@ -42,6 +42,7 @@ func TestFocusLineKeepsTerminalsAndUnknownOnly(t *testing.T) {
 		"/dev/ttys003":  {"/dev/ttys003", true},
 		"  /dev/ttys1 ": {"/dev/ttys1", true},
 		"?":             {FocusUnknown, true},
+		"T3 Code":       {"T3 Code", true},
 		"execution error: Not authorized to send Apple events to Terminal. (-1743)": {"", false},
 		"": {"", false},
 	}

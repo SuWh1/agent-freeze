@@ -13,23 +13,26 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/DataMata2/agent-freeze/internal/discover"
 	"github.com/DataMata2/agent-freeze/internal/prog"
 )
 
-// JXA console.log writes to stderr; "?" means no Terminal or Ghostty in front; Application("Ghostty") throws if not installed.
-const focusScript = `const term = Application("Terminal");
+// JXA console.log writes to stderr; "?" means no Terminal, Ghostty or T3 Code in front; Application("Ghostty") throws if not installed.
+const focusScript = `ObjC.import("AppKit");
+const term = Application("Terminal");
 let ghostty = null;
 try { ghostty = Application("Ghostty"); } catch (e) {}
 let last = null, lastErr = null;
 for (;;) {
   let tty = "?";
   try {
-    if (term.running() && term.frontmost()) tty = term.windows[0].selectedTab.tty();
+    if ($.NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier.js.startsWith("com.t3tools.t3code")) tty = "` + discover.T3Code + `";
+    else if (term.running() && term.frontmost()) tty = term.windows[0].selectedTab.tty();
     else if (ghostty && ghostty.running() && ghostty.frontmost()) tty = ghostty.frontWindow.selectedTab.focusedTerminal.tty();
   }
   catch (e) { tty = "?"; if (String(e) !== lastErr) { console.log(String(e)); lastErr = String(e); } }
   if (tty !== last) { console.log(tty); last = tty; }
-  delay(1);
+  $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(1)); // NSWorkspace updates only while the run loop runs
 }`
 
 const (
@@ -87,7 +90,7 @@ func Notify(title, body string) {
 	}
 }
 
-// WatchFocus sends the tty of the selected tab (or Ghostty pane) on each change, or FocusUnknown.
+// WatchFocus sends the tty of the selected tab (or Ghostty pane), or discover.T3Code, on each change, or FocusUnknown.
 func WatchFocus(ctx context.Context) <-chan string {
 	ch := make(chan string)
 	go func() {

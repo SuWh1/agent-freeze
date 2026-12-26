@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/DataMata2/agent-freeze/internal/discover"
 )
 
 // ServiceLabel names the background service on both systems.
@@ -84,7 +86,7 @@ WantedBy=default.target
 
 func focusLine(line string) (string, bool) {
 	line = strings.TrimSpace(line)
-	if line == FocusUnknown || strings.HasPrefix(line, "/dev/") {
+	if line == FocusUnknown || line == discover.T3Code || strings.HasPrefix(line, "/dev/") {
 		return line, true
 	}
 	return "", false

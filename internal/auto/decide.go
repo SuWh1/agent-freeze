@@ -12,14 +12,17 @@ import (
 	"github.com/DataMata2/agent-freeze/internal/pressure"
 )
 
-// FocusUnknown is the focused terminal when it cannot be read.
+// FocusUnknown is the focused screen when it cannot be read.
 const FocusUnknown = "?"
 
-// Focus is what auto mode knows about the selected terminal tab.
+// Focus is what auto mode knows about the screen in front: a selected tab's terminal, or discover.T3Code.
 type Focus struct {
-	TTY    string               // the selected tab's terminal, or FocusUnknown
-	LeftAt map[string]time.Time // when each terminal stopped being the selected tab
+	TTY    string               // the screen in front, or FocusUnknown
+	LeftAt map[string]time.Time // when each screen stopped being in front
 }
+
+// screenOf is the Focus.TTY value that means g is in front, "" if it has none.
+func screenOf(g freezer.GroupView) string { return cmp.Or(g.App, g.TTY) }
 
 // Pick chooses at most one unused group to freeze, with the reason; cpu is % of a core by group key.
 func Pick(groups []freezer.GroupView, r pressure.Reading, cpu map[string]float64, cfg Config,
@@ -70,7 +73,7 @@ func unused(g freezer.GroupView, cfg Config, focus Focus, now time.Time) bool {
 		return false
 	case g.Status != "idle" && g.Status != "shell":
 		return false
-	case focus.TTY != "" && g.TTY == focus.TTY:
+	case focus.TTY != "" && screenOf(g) == focus.TTY:
 		return false
 	}
 	need := cfg.IdleMinutes
@@ -84,7 +87,7 @@ func unused(g freezer.GroupView, cfg Config, focus Focus, now time.Time) bool {
 // idleFor is how long ago g last changed status or had its tab selected, 0 if unknown.
 func idleFor(g freezer.GroupView, focus Focus, now time.Time) time.Duration {
 	since := g.StatusSince
-	if left, ok := focus.LeftAt[g.TTY]; ok && g.TTY != "" && (since == nil || left.After(*since)) {
+	if left, ok := focus.LeftAt[screenOf(g)]; ok && screenOf(g) != "" && (since == nil || left.After(*since)) {
 		since = &left
 	}
 	if since == nil {

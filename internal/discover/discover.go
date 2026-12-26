@@ -42,9 +42,13 @@ type Group struct {
 	// StatusSince is when Status last changed; nil if unknown.
 	StatusSince *time.Time `json:"status_since,omitempty"`
 	TTY         string     `json:"tty,omitempty"` // "" if none, and always on Linux
+	App         string     `json:"app,omitempty"` // T3Code if it runs the agent, else ""
 	JobID       string     `json:"job_id,omitempty"`
 	ParkedJobID string     `json:"parked_job_id,omitempty"`
 }
+
+// T3Code is the App of agents run by the T3 Code desktop app.
+const T3Code = "T3 Code"
 
 // AgentOf returns the agent name p runs, or "" if it is not an agent.
 func AgentOf(p *procfs.Process) string {
@@ -193,6 +197,16 @@ func (ix *index) nearestAgentAncestor(pid int) int {
 	return 0
 }
 
+// app returns T3Code if pid runs under the T3 Code desktop app, else "".
+func (ix *index) app(pid int) string {
+	for anc := range ix.ancestry(pid) {
+		if p := ix.procs[anc]; p != nil && strings.Contains(p.Exe, "/"+T3Code) && strings.Contains(p.Exe, ".app/") {
+			return T3Code
+		}
+	}
+	return ""
+}
+
 // members returns root and its descendants, ascending, without descending
 // into other roots and without selfPID.
 func (ix *index) members(root, selfPID int) []int {
@@ -267,6 +281,7 @@ func Groups(procs map[int]*procfs.Process, selfPID int) []Group {
 			PIDs:      ix.members(root, selfPID),
 			Cwd:       p.Cwd,
 			TTY:       p.TTY,
+			App:       ix.app(root),
 		}
 		for _, pid := range g.PIDs {
 			g.RSS += procs[pid].RSS

@@ -1,6 +1,7 @@
 package discover
 
 import (
+	"maps"
 	"path"
 	"testing"
 	"time"
@@ -27,6 +28,27 @@ func TestGroupsCarryTheAgentTerminal(t *testing.T) {
 	want := map[int]string{10: "/dev/ttys003", 20: "/dev/ttys007"}
 	if len(got) != len(want) || got[10] != want[10] || got[20] != want[20] {
 		t.Fatalf("TTY by root = %v, want %v", got, want)
+	}
+}
+
+func TestGroupsCarryTheAppThatRunsTheAgent(t *testing.T) {
+	app := proc(10, 1, "", "T3 Code (Beta)")
+	app.Exe = "/Applications/T3 Code (Beta).app/Contents/MacOS/T3 Code (Beta)"
+	procs := map[int]*procfs.Process{
+		1:  proc(1, 0, "", "launchd"),
+		10: app,
+		11: proc(11, 10, "", "node"),
+		12: proc(12, 11, "", "claude"),
+		13: proc(13, 11, "/dev/ttys004", "claude"),
+		20: proc(20, 1, "/dev/ttys003", "claude"),
+	}
+	got := map[int]string{}
+	for _, g := range Groups(procs, 0) {
+		got[g.RootPID] = g.App
+	}
+	want := map[int]string{12: T3Code, 13: T3Code, 20: ""}
+	if !maps.Equal(got, want) {
+		t.Fatalf("App by root = %v, want %v", got, want)
 	}
 }
 

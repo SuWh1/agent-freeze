@@ -47,7 +47,8 @@ A selector is a group `id`, a `key`, or a case-insensitive substring of `name`.
 (optional), `cwd`, `root_pid`, `start_time`, `pids`, `rss_bytes`, `swap_bytes`,
 `daemon`, `self`, `status` (`busy` | `idle` | `shell`; omitted if unknown),
 `status_since` (optional, RFC 3339: when `status` last changed), `tty`
-(optional, the agent's terminal), `state` (`running` | `frozen` | `partial`), `frozen_at` (optional, RFC 3339),
+(optional, the agent's terminal), `app` (optional, `T3 Code` if that desktop app
+runs the agent), `state` (`running` | `frozen` | `partial`), `frozen_at` (optional, RFC 3339),
 `freed_bytes`, `delegated`, `pinned` (bool: auto mode never freezes it; all
 false, with a warning on stderr, when the auto config cannot be read).
 

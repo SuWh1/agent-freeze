@@ -186,7 +186,10 @@ them if they must keep running.
 
 On macOS, auto mode also watches Apple Terminal and Ghostty (1.4+): the session
 in the selected tab or focused pane is never frozen, and a frozen session thaws
-as soon as you select it. The first time, macOS asks whether `afz` may control
+as soon as you select it. Sessions run by the T3 Code desktop app count as one
+tab: they all thaw when its window comes to the front, and none is frozen while
+it stays there. A message sent from the T3 Code phone or web app does not thaw
+a session; pin the ones you use that way. The first time, macOS asks whether `afz` may control
 Terminal and Ghostty; allow it. While
 the tab cannot be read (permission denied, another app in front, Linux), a
 session must also be unused for the away time. Inside tmux, or in

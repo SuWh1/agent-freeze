@@ -141,6 +141,23 @@ func TestPickCountsATabYouJustLeftAsUsed(t *testing.T) {
 	}
 }
 
+func TestPickCountsT3CodeInFrontAsUsingItsChats(t *testing.T) {
+	g := idleGroup("chat", 3*time.Hour, gib)
+	g.TTY, g.App = "", discover.T3Code
+	groups := []freezer.GroupView{g}
+	if got := pickName(t, groups, memWarn, nil, Defaults(), discover.T3Code); got != "" {
+		t.Fatalf("Pick = %q, want none while T3 Code is in front", got)
+	}
+	focus := Focus{TTY: "/dev/other", LeftAt: map[string]time.Time{discover.T3Code: now.Add(-time.Minute)}}
+	if got, _, ok := Pick(groups, memWarn, nil, Defaults(), focus, now); ok {
+		t.Fatalf("Pick = %q, want none: T3 Code was in front a minute ago", got.Name)
+	}
+	focus.LeftAt[discover.T3Code] = now.Add(-20 * time.Minute)
+	if _, _, ok := Pick(groups, memWarn, nil, Defaults(), focus, now); !ok {
+		t.Fatal("Pick found nothing, want the chat once T3 Code is long unused")
+	}
+}
+
 func TestPickSkipsGroupsItCannotFreeze(t *testing.T) {
 	g := idleGroup("foreign", 3*time.Hour, gib)
 	g.Delegated = false
